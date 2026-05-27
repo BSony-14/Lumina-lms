@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { FormField } from "@/components/auth/form-field"
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons"
-import { signInStudent } from "@/lib/student-profile"
+import { useAuth } from "@/lib/auth-context"
+import { isSupabaseConfigured, supabase } from "@/lib/supabase"
 
 function validateEmail(email: string) {
   if (!email.trim()) return "Email is required"
@@ -19,17 +20,24 @@ function validateEmail(email: string) {
 
 function validatePassword(password: string) {
   if (!password) return "Password is required"
-  if (password.length < 8) return "Password must be at least 8 characters"
+  if (password.length < 6) return "Password must be at least 6 characters"
   return ""
 }
 
 export function LoginForm() {
   const router = useRouter()
+  const { session } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  // Redirect if already logged in
+  if (session) {
+    router.push("/dashboard")
+    return null
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,13 +47,20 @@ export function LoginForm() {
     setErrors({ email: emailError, password: passwordError })
     if (!emailError && !passwordError) {
       setLoading(true)
+      setErrors({})
       try {
-        await signInStudent(email, password)
-        router.push("/")
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase.auth.signInWithPassword({ email, password })
+          if (error) throw new Error(error.message)
+          router.push("/dashboard")
+        } else {
+          // Demo mode - just redirect
+          router.push("/dashboard")
+        }
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          form: error instanceof Error ? error.message : "Unable to sign in",
+          form: error instanceof Error ? error.message : "Unable to sign in. Please check your credentials.",
         }))
       } finally {
         setLoading(false)
@@ -103,8 +118,15 @@ export function LoginForm() {
         )}
       </div>
 
-      <Button type="submit" className="h-10 w-full transition-transform active:scale-[0.99]">
-        {loading ? "Signing in..." : "Sign in"}
+      <Button type="submit" disabled={loading} className="h-10 w-full transition-transform active:scale-[0.99]">
+        {loading ? (
+          <>
+            <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Signing in...
+          </>
+        ) : (
+          "Sign in"
+        )}
       </Button>
 
       {submitted && errors.form && (

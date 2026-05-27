@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/auth/form-field"
 import { SocialLoginButtons } from "@/components/auth/social-login-buttons"
-import { signUpStudent } from "@/lib/student-profile"
+import { useAuth } from "@/lib/auth-context"
+import { isSupabaseConfigured, supabase } from "@/lib/supabase"
 
 function validateName(name: string) {
   if (!name.trim()) return "Full name is required"
@@ -22,15 +23,13 @@ function validateEmail(email: string) {
 
 function validatePassword(password: string) {
   if (!password) return "Password is required"
-  if (password.length < 8) return "Password must be at least 8 characters"
-  if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    return "Include at least one uppercase letter and one number"
-  }
+  if (password.length < 6) return "Password must be at least 6 characters"
   return ""
 }
 
 export function SignupForm() {
   const router = useRouter()
+  const { session } = useAuth()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -45,6 +44,12 @@ export function SignupForm() {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [confirmationNotice, setConfirmationNotice] = useState("")
+
+  // Redirect if already logged in
+  if (session) {
+    router.push("/dashboard")
+    return null
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -62,17 +67,29 @@ export function SignupForm() {
     if (!nameError && !emailError && !passwordError && !termsError) {
       setLoading(true)
       setConfirmationNotice("")
+      setErrors({})
       try {
-        const { needsEmailConfirmation } = await signUpStudent(name, email, password)
-        if (needsEmailConfirmation) {
-          setConfirmationNotice("Account created. Check your email to confirm your sign in.")
-          return
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                name,
+                role: "AIML Student",
+              },
+            },
+          })
+          if (error) throw new Error(error.message)
+          setConfirmationNotice("Account created! Check your email to confirm your account, then sign in.")
+        } else {
+          // Demo mode - just redirect
+          router.push("/dashboard")
         }
-        router.push("/")
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          form: error instanceof Error ? error.message : "Unable to create account",
+          form: error instanceof Error ? error.message : "Unable to create account. Please try again.",
         }))
       } finally {
         setLoading(false)
@@ -148,8 +165,15 @@ export function SignupForm() {
         )}
       </div>
 
-      <Button type="submit" className="h-10 w-full transition-transform active:scale-[0.99]">
-        {loading ? "Creating account..." : "Create account"}
+      <Button type="submit" disabled={loading} className="h-10 w-full transition-transform active:scale-[0.99]">
+        {loading ? (
+          <>
+            <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Creating account...
+          </>
+        ) : (
+          "Create account"
+        )}
       </Button>
 
       {submitted && errors.form && (

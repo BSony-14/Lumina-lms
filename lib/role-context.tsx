@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+"use client"
+
+import React, { createContext, useContext, useState, type ReactNode, type ReactElement } from 'react';
 
 export type UserRole = 'student' | 'mentor' | 'admin';
 
@@ -9,12 +11,12 @@ interface RoleContextValue {
 
 const RoleContext = createContext<RoleContextValue | undefined>(undefined);
 
-export function RoleProvider({ children }: { children: ReactNode }) {
+export function RoleProvider({ children }: { children: ReactNode }): ReactElement {
   const [role, setRole] = useState<UserRole>('student');
-  return (
-    <RoleContext.Provider value={{ role, setRole }}>
-      {children}
-    </RoleContext.Provider>
+  return React.createElement(
+    RoleContext.Provider,
+    { value: { role, setRole } },
+    children
   );
 }
 
