@@ -5,25 +5,24 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/auth/form-field"
-import { SocialLoginButtons } from "@/components/auth/social-login-buttons"
 import { useAuth } from "@/lib/auth-context"
 import { isSupabaseConfigured, supabase } from "@/lib/supabase"
 
 function validateName(name: string) {
-  if (!name.trim()) return "Full name is required"
-  if (name.trim().length < 2) return "Name must be at least 2 characters"
+  if (!name.trim()) return "Required"
+  if (name.trim().length < 2) return "Must be at least 2 characters"
   return ""
 }
 
 function validateEmail(email: string) {
-  if (!email.trim()) return "Email is required"
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address"
+  if (!email.trim()) return "Required"
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email"
   return ""
 }
 
 function validatePassword(password: string) {
-  if (!password) return "Password is required"
-  if (password.length < 6) return "Password must be at least 6 characters"
+  if (!password) return "Required"
+  if (password.length < 6) return "Must be at least 6 characters"
   return ""
 }
 
@@ -45,9 +44,8 @@ export function SignupForm() {
   const [loading, setLoading] = useState(false)
   const [confirmationNotice, setConfirmationNotice] = useState("")
 
-  // Redirect if already logged in
   if (session) {
-    router.push("/dashboard")
+    router.push("/")
     return null
   }
 
@@ -57,7 +55,7 @@ export function SignupForm() {
     const nameError = validateName(name)
     const emailError = validateEmail(email)
     const passwordError = validatePassword(password)
-    const termsError = acceptedTerms ? "" : "You must accept the terms to continue"
+    const termsError = acceptedTerms ? "" : "Please accept to continue"
     setErrors({
       name: nameError,
       email: emailError,
@@ -81,15 +79,14 @@ export function SignupForm() {
             },
           })
           if (error) throw new Error(error.message)
-          setConfirmationNotice("Account created! Check your email to confirm your account, then sign in.")
+          setConfirmationNotice("Account created! Check your inbox to verify your email, then sign in.")
         } else {
-          // Demo mode - just redirect
-          router.push("/dashboard")
+          router.push("/")
         }
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          form: error instanceof Error ? error.message : "Unable to create account. Please try again.",
+          form: error instanceof Error ? error.message : "Something went wrong. Please try again.",
         }))
       } finally {
         setLoading(false)
@@ -98,11 +95,11 @@ export function SignupForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <FormField
         id="name"
         label="Full name"
-        placeholder="Sony"
+        placeholder="Your full name"
         value={name}
         onChange={setName}
         onBlur={() =>
@@ -113,9 +110,9 @@ export function SignupForm() {
       />
       <FormField
         id="email"
-        label="Email"
+        label="Email address"
         type="email"
-        placeholder="you@university.edu"
+        placeholder="you@example.com"
         value={email}
         onChange={setEmail}
         onBlur={() =>
@@ -128,7 +125,7 @@ export function SignupForm() {
         id="password"
         label="Password"
         type="password"
-        placeholder="••••••••"
+        placeholder="Create a secure password"
         value={password}
         onChange={setPassword}
         onBlur={() =>
@@ -139,69 +136,80 @@ export function SignupForm() {
         autoComplete="new-password"
       />
 
-      <div className="space-y-1.5">
-        <label className="flex cursor-pointer items-start gap-2 text-sm">
+      {submitted && errors.form && (
+        <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3">
+          <p className="text-sm text-destructive font-medium" role="alert">
+            {errors.form}
+          </p>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm">
           <input
             type="checkbox"
             checked={acceptedTerms}
             onChange={(e) => setAcceptedTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-border text-primary accent-primary"
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-border text-primary accent-primary cursor-pointer"
           />
-          <span className="text-muted-foreground">
+          <span className="text-muted-foreground leading-relaxed">
             I agree to the{" "}
-            <span className="text-foreground underline-offset-2 hover:underline">
+            <span className="font-medium text-foreground underline-offset-2 hover:underline cursor-pointer">
               Terms of Service
             </span>{" "}
             and{" "}
-            <span className="text-foreground underline-offset-2 hover:underline">
+            <span className="font-medium text-foreground underline-offset-2 hover:underline cursor-pointer">
               Privacy Policy
             </span>
           </span>
         </label>
         {submitted && errors.terms && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-xs text-destructive font-medium" role="alert">
             {errors.terms}
           </p>
         )}
       </div>
 
-      <Button type="submit" disabled={loading} className="h-10 w-full transition-transform active:scale-[0.99]">
+      <Button 
+        type="submit" 
+        disabled={loading} 
+        className="h-11 w-full text-sm font-medium shadow-sm transition-all hover:shadow-md active:scale-[0.99]"
+      >
         {loading ? (
           <>
-            <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80" />
             Creating account...
           </>
         ) : (
-          "Create account"
+          "Create free account"
         )}
       </Button>
 
-      {submitted && errors.form && (
-        <p className="text-center text-xs text-destructive" role="alert">
-          {errors.form}
-        </p>
-      )}
-
       {confirmationNotice && (
-        <p className="text-center text-xs text-muted-foreground" role="status">
-          {confirmationNotice}
-        </p>
+        <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+          <p className="text-sm text-foreground/80" role="status">
+            {confirmationNotice}
+          </p>
+        </div>
       )}
 
-      <div className="relative">
+      <div className="relative py-2">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
+          <div className="w-full border-t border-border/60" />
         </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+        <div className="relative flex justify-center">
+          <span className="bg-background px-3 text-xs text-muted-foreground">
+            Already a member?
+          </span>
         </div>
       </div>
 
-      <SocialLoginButtons />
-
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-primary transition-colors hover:underline">
+        <span>Have an account?</span>{" "}
+        <Link 
+          href="/login" 
+          className="font-semibold text-foreground underline-offset-2 hover:underline transition-all"
+        >
           Sign in
         </Link>
       </p>

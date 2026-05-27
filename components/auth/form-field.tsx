@@ -27,7 +27,9 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </Label>
       <Input
         id={id}
         type={type}
@@ -38,12 +40,12 @@ export function FormField({
         autoComplete={autoComplete}
         aria-invalid={!!error}
         className={cn(
-          "h-10 transition-colors",
-          error && "border-destructive focus-visible:ring-destructive/30"
+          "h-11 text-sm transition-all",
+          error && "border-destructive/60 focus-visible:ring-destructive/20"
         )}
       />
       {error && (
-        <p className="text-xs text-destructive" role="alert">
+        <p className="text-xs text-destructive font-medium" role="alert">
           {error}
         </p>
       )}

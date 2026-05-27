@@ -8,19 +8,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { FormField } from "@/components/auth/form-field"
-import { SocialLoginButtons } from "@/components/auth/social-login-buttons"
 import { useAuth } from "@/lib/auth-context"
 import { isSupabaseConfigured, supabase } from "@/lib/supabase"
 
 function validateEmail(email: string) {
-  if (!email.trim()) return "Email is required"
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address"
+  if (!email.trim()) return "Required"
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email"
   return ""
 }
 
 function validatePassword(password: string) {
-  if (!password) return "Password is required"
-  if (password.length < 6) return "Password must be at least 6 characters"
+  if (!password) return "Required"
+  if (password.length < 6) return "Must be at least 6 characters"
   return ""
 }
 
@@ -33,9 +32,8 @@ export function LoginForm() {
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  // Redirect if already logged in
   if (session) {
-    router.push("/dashboard")
+    router.push("/")
     return null
   }
 
@@ -52,15 +50,14 @@ export function LoginForm() {
         if (isSupabaseConfigured && supabase) {
           const { error } = await supabase.auth.signInWithPassword({ email, password })
           if (error) throw new Error(error.message)
-          router.push("/dashboard")
+          router.push("/")
         } else {
-          // Demo mode - just redirect
-          router.push("/dashboard")
+          router.push("/")
         }
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          form: error instanceof Error ? error.message : "Unable to sign in. Please check your credentials.",
+          form: error instanceof Error ? error.message : "Invalid email or password. Try again.",
         }))
       } finally {
         setLoading(false)
@@ -69,12 +66,12 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <FormField
         id="email"
-        label="Email"
+        label="Email address"
         type="email"
-        placeholder="you@university.edu"
+        placeholder="you@example.com"
         value={email}
         onChange={setEmail}
         onBlur={() =>
@@ -86,10 +83,10 @@ export function LoginForm() {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password" className="text-sm font-medium">Password</Label>
           <Link
             href="/forgot-password"
-            className="text-xs text-primary transition-colors hover:underline"
+            className="text-xs font-medium text-primary/80 hover:text-primary transition-colors"
           >
             Forgot password?
           </Link>
@@ -97,7 +94,7 @@ export function LoginForm() {
         <Input
           id="password"
           type="password"
-          placeholder="••••••••"
+          placeholder="Enter your password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onBlur={() =>
@@ -107,49 +104,58 @@ export function LoginForm() {
           autoComplete="current-password"
           aria-invalid={!!errors.password}
           className={cn(
-            "h-10 transition-colors",
-            submitted && errors.password && "border-destructive focus-visible:ring-destructive/30"
+            "h-11 text-sm",
+            submitted && errors.password && "border-destructive/60 focus-visible:ring-destructive/20"
           )}
         />
         {submitted && errors.password && (
-          <p className="text-xs text-destructive" role="alert">
+          <p className="text-xs text-destructive font-medium" role="alert">
             {errors.password}
           </p>
         )}
       </div>
 
-      <Button type="submit" disabled={loading} className="h-10 w-full transition-transform active:scale-[0.99]">
+      {submitted && errors.form && (
+        <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3">
+          <p className="text-sm text-destructive font-medium" role="alert">
+            {errors.form}
+          </p>
+        </div>
+      )}
+
+      <Button 
+        type="submit" 
+        disabled={loading} 
+        className="h-11 w-full text-sm font-medium shadow-sm transition-all hover:shadow-md active:scale-[0.99]"
+      >
         {loading ? (
           <>
-            <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80" />
             Signing in...
           </>
         ) : (
-          "Sign in"
+          "Continue"
         )}
       </Button>
 
-      {submitted && errors.form && (
-        <p className="text-center text-xs text-destructive" role="alert">
-          {errors.form}
-        </p>
-      )}
-
-      <div className="relative">
+      <div className="relative py-2">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border" />
+          <div className="w-full border-t border-border/60" />
         </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+        <div className="relative flex justify-center">
+          <span className="bg-background px-3 text-xs text-muted-foreground">
+            New to Lumina?
+          </span>
         </div>
       </div>
 
-      <SocialLoginButtons />
-
       <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-medium text-primary transition-colors hover:underline">
-          Sign up
+        <span>Don&apos;t have an account?</span>{" "}
+        <Link 
+          href="/signup" 
+          className="font-semibold text-foreground underline-offset-2 hover:underline transition-all"
+        >
+          Create one free
         </Link>
       </p>
     </form>
