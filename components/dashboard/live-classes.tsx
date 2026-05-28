@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Video, Users, Clock, Calendar } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -39,7 +39,13 @@ const liveClasses = [
 ]
 
 export function LiveClasses() {
-  const [reminderStates, setReminderStates] = useState(() => getReminderStates())
+  // Use empty initial state for SSR to avoid hydration mismatch
+  const [reminderStates, setReminderStates] = useState<Record<string, boolean>>({})
+  
+  // Sync with localStorage on client only
+  useEffect(() => {
+    setReminderStates(getReminderStates())
+  }, [])
 
   return (
     <Card className="dashboard-card">

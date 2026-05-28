@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Target, Calendar, Clock, Zap, CheckCircle2, Circle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -28,9 +28,15 @@ const deadlines = [
 
 export function RightSidebar() {
   const { profile } = useStudentProfile()
-  const [reminderStates, setReminderStates] = useState(() => getReminderStates())
+  // Use empty initial state for SSR to avoid hydration mismatch
+  const [reminderStates, setReminderStates] = useState<Record<string, boolean>>({})
   const completedGoals = dailyGoals.filter((g) => g.completed).length
   const goalProgress = (completedGoals / dailyGoals.length) * 100
+
+  // Sync with localStorage on client only
+  useEffect(() => {
+    setReminderStates(getReminderStates())
+  }, [])
 
   return (
     <aside className="dashboard-panel-scroll hidden w-72 shrink-0 flex-col gap-3 overflow-y-auto overscroll-contain border-l border-border/80 bg-card/50 p-3 xl:sticky xl:top-14 xl:flex xl:max-h-[calc(100vh-3.5rem)]">

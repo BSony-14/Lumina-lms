@@ -16,14 +16,20 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const pathname = usePathname()
   const showRightSidebar = pathname === "/"
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  // Start with false to match initial render, update after mount
   const [darkMode, setDarkMode] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
 
+  // Handle client-side mounting and theme detection
   useEffect(() => {
+    setMounted(true)
     const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches
     setDarkMode(isDark)
     if (isDark) {
       document.documentElement.classList.add("dark")
+    } else {
+      document.documentElement.classList.remove("dark")
     }
     recordLearnerActivity()
   }, [])
@@ -36,8 +42,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
   }, [mobileSidebarOpen])
 
   const toggleDarkMode = () => {
-    setDarkMode((prev) => !prev)
-    document.documentElement.classList.toggle("dark")
+    setDarkMode((prev) => {
+      const newMode = !prev
+      document.documentElement.classList.toggle("dark", newMode)
+      return newMode
+    })
   }
 
   const closeMobileSidebar = () => setMobileSidebarOpen(false)
