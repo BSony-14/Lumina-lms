@@ -7,16 +7,18 @@ type EngagementStore = {
   lastVisitDate?: string
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10)
+// Safe to call during SSR - returns empty store
+function createEmptyStore(): EngagementStore {
+  return { reminders: {} }
 }
 
 function readStore(): EngagementStore {
-  if (typeof window === "undefined") return { reminders: {} }
+  if (typeof window === "undefined") return createEmptyStore()
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"reminders":{}}') as EngagementStore
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return stored ? (JSON.parse(stored) as EngagementStore) : createEmptyStore()
   } catch {
-    return { reminders: {} }
+    return createEmptyStore()
   }
 }
 
@@ -25,8 +27,14 @@ function writeStore(store: EngagementStore) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
 }
 
-export function getReminderStates() {
+// Returns empty reminders for SSR to avoid hydration mismatch
+export function getReminderStates(): Record<string, boolean> {
   return readStore().reminders
+}
+
+// Safe version that always returns empty during SSR
+export function getReminderStatesForSSR(): Record<string, boolean> {
+  return createEmptyStore().reminders
 }
 
 export function toggleReminder(id: string) {
@@ -39,9 +47,15 @@ export function toggleReminder(id: string) {
   return reminders
 }
 
+function getTodayDate(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
 export function recordLearnerActivity() {
+  if (typeof window === "undefined") return
+  
   const profile = getCachedStudentProfile()
-  const currentDate = today()
+  const currentDate = getTodayDate()
   if (profile.streak.lastActiveDate === currentDate) return profile.streak
 
   const updatedStreak = {

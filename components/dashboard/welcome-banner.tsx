@@ -1,18 +1,25 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Sparkles, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useStudentProfile } from "@/hooks/use-student-profile"
 
 export function WelcomeBanner() {
   const { profile } = useStudentProfile()
-  const currentHour = new Date().getHours()
-  const greeting =
-    currentHour < 12
-      ? "Good morning"
-      : currentHour < 18
-        ? "Good afternoon"
-        : "Good evening"
+  const [greeting, setGreeting] = useState("Good evening")
+  
+  useEffect(() => {
+    // Calculate greeting only on client to avoid hydration mismatch
+    const currentHour = new Date().getHours()
+    setGreeting(
+      currentHour < 12
+        ? "Good morning"
+        : currentHour < 18
+          ? "Good afternoon"
+          : "Good evening"
+    )
+  }, [])
 
   return (
     <div className="saas-gradient-banner relative overflow-hidden rounded-xl p-4 text-primary-foreground shadow-sm sm:p-5">
